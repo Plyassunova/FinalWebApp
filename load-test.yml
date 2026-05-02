@@ -1,0 +1,47 @@
+config:
+  target: "http://localhost:3000"
+  phases:
+    - duration: 20
+      arrivalRate: 10
+      name: "Warm up"
+    - duration: 30
+      arrivalRate: 10
+      rampTo: 50
+      name: "Ramp up load"
+    - duration: 30
+      arrivalRate: 50
+      name: "Sustained load"
+  environments:
+    production:
+      target: "https://your-production-url.com"
+
+scenarios:
+  - name: "Push Notification CRUD Flow"
+    weight: 1
+    flow:
+      - post:
+          url: "/api/notifications"
+          json:
+            recipient: "user_{{ $randomInt }}@test.com"
+            message: "Automated load test notification #{{ $randomInt }}"
+            status: "unread"
+          capture:
+            - json: "$.notification.id"
+              as: "notificationId"
+      
+      - think: 1
+
+      - get:
+          url: "/api/notifications"
+
+      - get:
+          url: "/api/notifications/{{ notificationId }}"
+
+      - put:
+          url: "/api/notifications/{{ notificationId }}"
+          json:
+            status: "read"
+            message: "Automated load test notification #{{ $randomInt }} (READ)"
+            
+      - delete:
+          url: "/api/notifications/{{ notificationId }}"
